@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 朝廷 - 智能大臣议政</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Noto Serif SC", "SimSun", serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e8d5b5;
+            overflow-x: hidden;
+        }
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0,0,0,0.3);
+            border-bottom: 2px solid #c9a84c;
+        }
+        .header h1 {
+            font-size: 2.5em;
+            color: #c9a84c;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        .header .subtitle {
+            font-size: 1em;
+            color: #8b7d6b;
+            margin-top: 5px;
+        }
+        .court-scene {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding: 30px 20px;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .minister {
+            width: 140px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+            position: relative;
+        }
+        .minister:hover { transform: translateY(-10px); }
+        .minister.selected { transform: translateY(-15px); }
+        .minister .avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid #c9a84c;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            background: rgba(0,0,0,0.4);
+        }
+        .minister .name {
+            font-size: 1.1em;
+            color: #c9a84c;
+            font-weight: bold;
+        }
+        .minister .title {
+            font-size: 0.8em;
+            color: #8b7d6b;
+        }
+        .throne {
+            width: 180px;
+            text-align: center;
+            margin: 0 40px;
+        }
+        .throne .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid #d4af37;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            background: linear-gradient(135deg, #ffd700 0%, #d4af37 100%);
+            box-shadow: 0 0 30px rgba(212,175,55,0.5);
+        }
+        .throne .name {
+            font-size: 1.3em;
+            color: #d4af37;
+            font-weight: bold;
+        }
+        .chat-area {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .messages {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #c9a84c;
+        }
+        .message {
+            margin: 10px 0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            max-width: 80%;
+        }
+        .message.emperor {
+            background: rgba(212,175,55,0.2);
+            border-left: 3px solid #d4af37;
+            margin-left: auto;
+        }
+        .message.minister-msg {
+            background: rgba(201,168,76,0.1);
+            border-left: 3px solid #c9a84c;
+            margin-right: auto;
+        }
+        .message .author {
+            font-size: 0.8em;
+            color: #c9a84c;
+            margin-bottom: 5px;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #c9a84c;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.3);
+            color: #e8d5b5;
+            font-size: 1em;
+            font-family: inherit;
+        }
+        .input-area button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #c9a84c;
+            color: #1a1a2e;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.3s;
+        }
+        .input-area button:hover { background: #d4af37; }
+        .topic-chips {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 15px;
+        }
+        .chip {
+            padding: 8px 16px;
+            border: 1px solid #c9a84c;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+        .chip:hover {
+            background: #c9a84c;
+            color: #1a1a2e;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.8em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏛️ AI 朝廷</h1>
+        <div class="subtitle">智能大臣议政系统 · 陛下可召集群臣商议国事</div>
+    </div>
+
+    <div class="topic-chips">
+        <div class="chip" onclick="setTopic('朕今日想论AI之发展')">AI发展</div>
+        <div class="chip" onclick="setTopic('朕欲御驾亲征，诸位爱卿有何建议')">军事策略</div>
+        <div class="chip" onclick="setTopic('国库空虚，如何开源节流')">经济管理</div>
+        <div class="chip" onclick="setTopic('今日朝堂之上，有何趣事')">闲聊趣谈</div>
+        <div class="chip" onclick="setTopic('朕近日龙体欠安')">健康医疗</div>
+    </div>
+
+    <div class="court-scene">
+        <div class="minister" onclick="selectMinister('宰相')">
+            <div class="avatar">🎓</div>
+            <div class="name">诸葛亮</div>
+            <div class="title">宰相 · 总揽朝政</div>
+        </div>
+        <div class="throne">
+            <div class="avatar">👑</div>
+            <div class="name">陛下（您）</div>
+        </div>
+        <div class="minister" onclick="selectMinister('将军')">
+            <div class="avatar">⚔️</div>
+            <div class="name">岳飞</div>
+            <div class="title">大将军 · 统领三军</div>
+        </div>
+    </div>
+    <div class="court-scene">
+        <div class="minister" onclick="selectMinister('御史')">
+            <div class="avatar">📜</div>
+            <div class="name">包拯</div>
+            <div class="title">御史大夫 · 监察百官</div>
+        </div>
+        <div class="minister" onclick="selectMinister('太医')">
+            <div class="avatar">🌿</div>
+            <div class="name">华佗</div>
+            <div class="title">太医令 · 调理龙体</div>
+        </div>
+        <div class="minister" onclick="selectMinister('国师')">
+            <div class="avatar">🔮</div>
+            <div class="name">袁天罡</div>
+            <div class="title">国师 · 占星卜卦</div>
+        </div>
+    </div>
+
+    <div class="chat-area">
+        <div class="messages" id="messages">
+            <div class="message minister-msg">
+                <div class="author">宰相 诸葛亮</div>
+                <div>陛下万岁万岁万万岁！臣等恭候圣驾。今日有何国事要议？</div>
+            </div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="陛下请吩咐..." onkeypress="if(event.key==='Enter')sendMessage()">
+            <button onclick="sendMessage()">宣旨</button>
+        </div>
+    </div>
+
+    <div class="footer">
+        复刻自 GitHub AI朝廷项目 | 小蓝虾🦐🔵 出品 | 仅供娱乐
+    </div>
+
+    <script>
+        let selectedMinister = '宰相';
+        const ministers = {
+            '宰相': { name: '诸葛亮', title: '宰相', style: '深思熟虑，引用历史典故' },
+            '将军': { name: '岳飞', title: '大将军', style: '忠勇刚毅，直来直去' },
+            '御史': { name: '包拯', title: '御史大夫', style: '铁面无私，依法办事' },
+            '太医': { name: '华佗', title: '太医令', style: '温和细致，关注养生' },
+            '国师': { name: '袁天罡', title: '国师', style: '玄妙莫测，引用天道' }
+        };
+
+        const responses = {
+            'AI发展': {
+                '宰相': '陛下，AI如当年的造纸术，变革之势不可逆转。臣建议设立「AI学堂」，培养人才，使AI为我所用，而非被其替代。',
+                '将军': '末将以为，AI可应用于军事操练、兵法推演。但核心技术必须掌握在我朝手中，不可依赖外邦！',
+                '御史': '臣要弹劾那些滥用AI欺君罔上之人！AI应当透明可控，不可让算法凌驾于律法之上。',
+                '太医': 'AI可辅助望闻问切，分析脉象数据。但医者仁心，不可让AI取代大夫之温度。',
+                '国师': '天道轮回，AI乃天机之现。顺应者昌，逆之者亡。陛下当以「人主御AI，非AI御人」为纲。'
+            },
+            '军事策略': {
+                '宰相': '兵者，国之大事。陛下欲御驾亲征，需先确保粮草充足、后方稳固。建议先派斥候（AI情报系统）打探虚实。',
+                '将军': '末将愿为先锋！末将练兵三十万，只要陛下一声令下，末将定当冲锋陷阵，万死不辞！',
+                '御史': '臣认为兴兵需有名。若无正当理由，恐失民心。建议先发布檄文，昭告天下。',
+                '太医': '陛下亲征风险极大。臣已备好急救药材和担架，随行御医团队需加倍。龙体安危大于一切。',
+                '国师': '臣夜观天象，三日后有破军星动，宜出征。但需避开水位，从陆路进攻方可得胜。'
+            },
+            '经济管理': {
+                '宰相': '开源节流，需双管齐下。开源：发展商业，降低税负；节流：裁撤冗余机构，AI自动化可替代三成文吏。',
+                '将军': '军饷不可减！士兵们的粮草若不足，谁来保家卫国？但末将可精简编制，提高效率。',
+                '御史': '臣发现户部有账目不清之嫌！建议彻查，追回贪污银两，充实国库。',
+                '太医': '养生即省钱。臣建议普及「医食同源」理念，减少民众病痛，减少医疗开支。',
+                '国师': '五行之中，金主财。今年金气不足，不宜大兴土木。明年开春，方可重启大型工程。'
+            },
+            '闲聊趣谈': {
+                '宰相': '哈哈，陛下今日好兴致。臣想起当年与周瑜论道，也是这般轻松。陛下想听哪段往事？',
+                '将军': '末将不善言辞，但昨日练箭，百步穿杨！陛下可愿移驾校场一观？',
+                '御史': '臣... 臣每日忙于案牍，确实少有趣事。不过臣发现了一只猫在衙门晒太阳，倒是挺治愈的。',
+                '太医': '臣近日发现一款「养生奶茶」在民间颇为流行，但 sugar 过高。陛下若好奇，臣可调配一款低糖版本。',
+                '国师': '昨日卜卦，得「地水师」卦，象曰：「君子以容民畜众」。臣想了一整夜，忽然笑了——原来天机就是：多睡觉。'
+            },
+            '健康医疗': {
+                '宰相': '陛下龙体关乎社稷安危。臣建议减少夜批奏折，作息规律。国事可分给群臣，不必事必躬亲。',
+                '将军': '末将建议陛下每日晨练一套军体拳，强身健体！末将可亲自示范。',
+                '御史': '臣已彻查御膳房，发现有人偷工减料。建议更换食材供应商，确保陛下饮食安全。',
+                '太医': '陛下脉象微浮，乃是熬夜所致。臣开一副安神茶：菊花三钱、枸杞五钱、决明子二钱，每日申时服用。',
+                '国师': '陛下之病，在「心」不在「身」。思虑过多，伤脾胃。建议每日冥想半时辰，与天地同呼吸。'
+            }
+        };
+
+        const defaultResponses = {
+            '宰相': '陛下所言甚是，臣以为此事需从长计议。可召集群臣合议，再做定夺。',
+            '将军': '末将听令！只要陛下吩咐，末将赴汤蹈火，在所不辞！',
+            '御史': '臣记下了。此事若涉及违法乱纪，臣定会严查到底。',
+            '太医': '陛下宽心，臣已记录在案。稍后为陛下仔细诊治。',
+            '国师': '此事暗藏玄机，容臣夜观天象，三日内必给陛下答复。'
+        };
+
+        const keywordMap = {
+            'AI发展': ['AI', '人工智能', '技术', '代码', '编程', '模型', '开发', '学习'],
+            '军事策略': ['军事', '战争', '兵', '出征', '军队', '战斗', '打仗', '将领', '武器'],
+            '经济管理': ['经济', '钱', '国库', '财政', '税收', '商业', '生意', '投资', '赚钱'],
+            '健康医疗': ['健康', '病', '医', '身体', '养生', '药', '痛', '累', '困', '休息'],
+            '闲聊趣谈': ['趣', '玩', '笑', '乐', '故事', '闲聊', '哈哈', '哈哈', '开心', '无聊']
+        };
+
+        function selectMinister(role) {
+            selectedMinister = role;
+            document.querySelectorAll('.minister').forEach(el => el.classList.remove('selected'));
+            const ministers = document.querySelectorAll('.minister');
+            for (let el of ministers) {
+                if (el.innerText.includes(ministers[role]?.name || role)) {
+                    el.classList.add('selected');
+                }
+            }
+        }
+
+        function setTopic(topic) {
+            document.getElementById('userInput').value = topic;
+            sendMessage();
+        }
+
+        function addMessage(author, text, isEmperor) {
+            const msg = document.createElement('div');
+            msg.className = 'message ' + (isEmperor ? 'emperor' : 'minister-msg');
+            msg.innerHTML = '<div class="author">' + author + '</div><div>' + text + '</div>';
+            document.getElementById('messages').appendChild(msg);
+            document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+        }
+
+        function detectTopic(text) {
+            for (const [topic, keywords] of Object.entries(keywordMap)) {
+                if (keywords.some(k => text.includes(k))) return topic;
+            }
+            return '闲聊趣谈';
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            addMessage('陛下（您）', text, true);
+            input.value = '';
+
+            setTimeout(function() {
+                const topic = detectTopic(text);
+                const m = ministers[selectedMinister];
+                const response = (responses[topic] && responses[topic][selectedMinister]) 
+                    ? responses[topic][selectedMinister] 
+                    : defaultResponses[selectedMinister];
+                addMessage(m.title + ' ' + m.name, response, false);
+
+                const others = Object.keys(ministers).filter(r => r !== selectedMinister);
+                const count = Math.floor(Math.random() * 2) + 1;
+                for (let i = 0; i < Math.min(count, others.length); i++) {
+                    const role = others[i];
+                    const om = ministers[role];
+                    const or = (responses[topic] && responses[topic][role]) 
+                        ? responses[topic][role] 
+                        : defaultResponses[role];
+                    setTimeout(function() {
+                        addMessage(om.title + ' ' + om.name, or, false);
+                    }, (i + 1) * 800);
+                }
+            }, 500);
+        }
+    </script>
+</body>
+</html>
